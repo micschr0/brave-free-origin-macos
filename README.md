@@ -6,10 +6,18 @@ A macOS shell-based policy manager for turning Brave Browser into a leaner, quie
 
 This project is an **unofficial macOS companion** inspired by [TahaHydra/Brave-Free-Origin](https://github.com/TahaHydra/Brave-Free-Origin), which provides a Windows GUI implementation using PowerShell and Windows Registry policies.
 
-This repository is **not a forked Windows GUI port**. It uses macOS Managed Preferences:
+This repository is **not a forked Windows GUI port**. It supports two macOS approaches:
+
+- Temporary local managed preferences via:
 
 ```text
 /Library/Managed Preferences/com.brave.Browser.plist
+```
+
+- Persistent configuration profiles via a generated:
+
+```text
+brave-policy.mobileconfig
 ```
 
 You can verify applied policies in Brave:
@@ -101,7 +109,7 @@ It enables or enforces:
 Clone the repository:
 
 ```bash
-git clone https://github.com/<your-username>/brave-free-origin-macos.git
+git clone https://github.com/Johnny-Kao/brave-free-origin-macos.git
 cd brave-free-origin-macos
 ```
 
@@ -110,6 +118,8 @@ Make the script executable:
 ```bash
 chmod +x brave-macos-policy.sh
 ```
+
+### Option A: temporary plist mode
 
 Apply the default policy set:
 
@@ -134,6 +144,67 @@ Click:
 ```text
 Reload policies
 ```
+
+This mode is useful for testing, but on some macOS setups the manually written
+managed plist may not survive a reboot.
+
+### Option B: persistent mobileconfig mode
+
+Generate a configuration profile:
+
+```bash
+./brave-macos-policy.sh --mobileconfig
+```
+
+Or write to a custom path:
+
+```bash
+./brave-macos-policy.sh --mobileconfig --output ./brave-policy.mobileconfig
+```
+
+This creates a persistent macOS profile that can survive reboot.
+
+---
+
+## 📦 Install the generated mobileconfig
+
+1. Generate the profile:
+
+```bash
+./brave-macos-policy.sh --mobileconfig
+```
+
+2. Open the generated file:
+
+```bash
+open ./brave-policy.mobileconfig
+```
+
+3. In macOS, go to:
+
+```text
+System Settings > General > Device Management
+```
+
+4. Select the downloaded profile and click:
+
+```text
+Install
+```
+
+5. Reopen Brave and visit:
+
+```text
+brave://policy
+```
+
+6. Click:
+
+```text
+Reload policies
+```
+
+7. Reboot macOS and verify the policies are still present.
 
 ---
 
@@ -219,7 +290,31 @@ Preview actions without writing to the plist:
 
 ---
 
-### 5. No restart
+### 5. Mobileconfig generation
+
+Generate a persistent profile instead of writing directly to:
+
+```text
+/Library/Managed Preferences/com.brave.Browser.plist
+```
+
+Example:
+
+```bash
+./brave-macos-policy.sh --mobileconfig
+```
+
+Interactive example:
+
+```bash
+./brave-macos-policy.sh --interactive --mobileconfig --output ./custom.mobileconfig
+```
+
+Use this mode if plist mode works temporarily but disappears after reboot.
+
+---
+
+### 6. No restart
 
 Apply policies without restarting Brave:
 
