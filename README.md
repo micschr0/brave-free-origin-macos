@@ -82,6 +82,36 @@ mise run audit profiles/local-dns.mobileconfig /path/to/policies.json
 
 The Python version is pinned in `mise.toml`; there is no generated artifact lockfile. Installing a pre-generated profile does not require mise or Python. All original commands work independently of mise.
 
+## Test Brave in nono on Apple Silicon (optional)
+
+With current mise and Brave Stable installed, review the project configuration
+and run from this repository:
+
+```sh
+mise trust
+mise run brave-test
+```
+
+After trusting the config once, use `mise run brave-test` for each launch.
+Quit Brave with Command-Q before testing. The task installs the pinned nono
+release from `nolabs-ai/nono` as needed and requires GitHub attestation on
+download. It resolves that specific installation via mise and verifies the
+binary's Developer ID and Gatekeeper status.
+
+The project policy in `profiles/brave-nono.json` limits inherited environment
+variables and blocks networking. The launcher grants read access to the Brave
+app and write access to the fresh browser data directory. Before opening Brave,
+it checks that this directory is writable, a harmless file outside it is denied,
+an inherited test variable is filtered, and a loopback TCP connection is denied
+with a permission error. Any failed or inconclusive check stops the launch.
+
+In the new window, confirm the **Profile Path** under `brave://version` is inside
+the directory printed in the terminal. Move the test directory to the Trash
+after Brave closes if you no longer need it. Installed macOS configuration
+profiles can still apply. The self-test samples the policy from a separate
+process before launching Brave with the same rules. Check browser behavior on
+the Mac as well.
+
 ## Verification
 
 Without mise:

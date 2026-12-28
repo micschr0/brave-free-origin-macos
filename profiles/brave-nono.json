@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "name": "brave-offline-test",
+    "version": "1.0.0",
+    "description": "Offline Brave smoke test on Apple Silicon"
+  },
+  "workdir": { "access": "none" },
+  "network": { "block": true },
+  "environment": {
+    "allow_vars": ["HOME", "LANG", "LC_CTYPE", "TMPDIR"]
+  }
+}

@@ -18,3 +18,11 @@ run = "/bin/bash brave-macos-policy.sh"
 description = "Compare a profile against a local Brave policy export"
 raw_args = true
 run = "python3 -B audit.py"
+
+[tasks.brave-test]
+description = "Start Brave offline under verified nono with a fresh test profile"
+enable_tools = []
+tools."github:nolabs-ai/nono" = { version = "0.84.0", attestations_since = "0.84.0" }
+dir = "{{ config_root }}"
+raw = true
+run = "/bin/bash scripts/brave-nono-test.sh"
