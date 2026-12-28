@@ -1,0 +1,20 @@
+[tools]
+python = "3.15.3"
+
+[tasks.check]
+description = "Check Bash syntax and run the offline tests"
+run = [
+  "/bin/bash -n brave-macos-policy.sh",
+  "python3 -B -m unittest discover -s tests -v",
+]
+
+[tasks.profile]
+description = "Generate a configuration profile without installing it"
+raw = true
+raw_args = true
+run = "/bin/bash brave-macos-policy.sh"
+
+[tasks.audit]
+description = "Compare a profile against a local Brave policy export"
+raw_args = true
+run = "python3 -B audit.py"

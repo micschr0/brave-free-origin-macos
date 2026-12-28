@@ -60,7 +60,31 @@ python3 audit.py profiles/local-dns.mobileconfig /path/to/policies.json
 
 The audit compares types, names, expected values, mandatory platform source and warnings/conflicts/ignored policies in the supported Chromium JSON schema. It exits 0 on matches, 1 on mismatches and 2 on unreadable/unsupported input. It never prints policy values or uploads the report. An unfamiliar schema fails closed; inspect the browser UI manually. This does not prove live policy effectiveness, DNS traffic, security or the absence of unrelated policies.
 
+## Development with mise (optional)
+
+[mise](https://mise.jdx.dev/) is the only additional development tool needed. It manages the pinned Python version; the scripts use only Python's standard library and Bash. No package manager, virtual environment, or additional linter is needed.
+
+After reviewing `mise.toml`, run from the repository root:
+
+```sh
+mise trust
+mise install
+mise run check
+```
+
+Optional tasks:
+
+```sh
+mise run profile --system-dns --external-password-manager --dry-run
+mise run profile --system-dns --external-password-manager --output brave-privacy.mobileconfig
+mise run audit profiles/local-dns.mobileconfig /path/to/policies.json
+```
+
+The Python version is pinned in `mise.toml`; there is no generated artifact lockfile. Installing a pre-generated profile does not require mise or Python. All original commands work independently of mise.
+
 ## Verification
+
+Without mise:
 
 ```sh
 bash -n brave-macos-policy.sh
