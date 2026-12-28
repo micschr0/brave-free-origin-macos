@@ -1,707 +1,76 @@
-# 🦁 Brave Free Origin for macOS
+# Brave Privacy Profile for macOS
 
-A macOS shell-based policy manager for turning Brave Browser into a leaner, quieter, privacy-focused browser by disabling Brave AI, Rewards, Wallet, VPN, News, Talk, telemetry, usage ping, Web Discovery, the built-in password manager, autofill, and selected Chromium background/reporting features.
+A profile-first hardening revision of [Johnny-Kao/brave-free-origin-macos](https://github.com/Johnny-Kao/brave-free-origin-macos), based on upstream commit `f7a793751bea2f6c86b3861b51249b2f39c61964` (MIT license retained). Unofficial; not Brave Origin.
 
-![](Screenshot.png)
+## Install on macOS (Stable channel)
 
-This project is an **unofficial macOS companion** inspired by [TahaHydra/Brave-Free-Origin](https://github.com/TahaHydra/Brave-Free-Origin), which provides a Windows GUI implementation using PowerShell and Windows Registry policies.
+Choose **one** profile. Both use the same fixed identifier so variants are intended as replacements, not independent profiles.
 
-This repository is **not a forked Windows GUI port**. It supports two macOS approaches:
+- `profiles/baseline.mobileconfig`: privacy baseline; DNS and password manager are not forced.
+- `profiles/local-dns.mobileconfig`: additionally disables browser DNS-over-HTTPS and built-in password saving/autofill. Use only if your system DNS path is trusted and your external password manager is working.
 
-- Temporary local managed preferences via:
+No script execution is needed to install a pre-generated profile.
 
-```text
-/Library/Managed Preferences/com.brave.Browser.plist
+```sh
+plutil -lint profiles/local-dns.mobileconfig
+open profiles/local-dns.mobileconfig
 ```
 
-- Persistent configuration profiles via a generated:
+Review the downloaded profile in System Settings > General > Device Management, then install it manually. It targets only Brave Stable (`com.brave.Browser`); mandatory policies may affect multiple Brave profiles/users depending on the installation scope. Before installing, check for existing organization-managed policies; do not install on a managed work device without approval. Use recent Brave Stable (Chromium 142 or newer for the newest included Brave-specific policies). Quit/reopen Brave normally. Open `brave://policy`, reload policies, and check errors, source and values. Recheck after a macOS reboot.
 
-```text
-brave-policy.mobileconfig
+For removal, remove this profile from Device Management and restart Brave normally. This releases its policies; it does not delete browser data, restore prior user preferences that may have changed, or remove unrelated profiles. If migrating from the upstream script, its existing system plist is separate. Review and restore from your original backup first; this project never deletes unmanaged keys or changes that file.
+
+## Generate a profile (optional)
+
+Uses Bash and standard system commands only; no sudo, network, installer, browser restart or third-party package. Compatible in design with macOS /bin/bash. Generates deterministic output; no changes unless you explicitly request an output file.
+
+```sh
+bash brave-macos-policy.sh --system-dns --external-password-manager --dry-run
+bash brave-macos-policy.sh --system-dns --external-password-manager --output brave-privacy.mobileconfig
 ```
 
-You can verify applied policies in Brave:
+Without flags the script prints the baseline XML to stdout. `--output` creates a new file without overwriting an existing file or symlink. `--dry-run` always displays the entire profile and ignores output paths. Legacy `--apply`, `--restore` and `--interactive` are intentionally rejected. Never run this script with sudo.
 
-```text
-brave://policy
+## Policy choices
+
+Baseline disables analytics/usage ping, Web Discovery, optional commercial features (Leo, Rewards, Wallet, VPN, News, Talk), Wayback integration, search suggestions, cloud spell checking and network prefetching. Standard fingerprinting protection and referrer/query/bounce/language protections are enforced. GPC and GPU acceleration remain enabled. This is not an anonymity guarantee.
+
+Not forced:
+- Chrome/Brave feature variations: can deliver critical fixes; leave defaults.
+- Safe Browsing, download scanning and password leak checks: preserve existing protection. Verify Safe Browsing Standard or stronger manually.
+- Cache, battery saver, memory saver, QUIC and Chrome-specific generative AI policies: leave defaults, avoid unproven performance effects.
+- Adblock default policy: only supports allow/block, not explicit Aggressive. Set Aggressive manually.
+- Tor, accessibility and translation: not silently removed.
+- Browser updates, extensions, macOS settings, firewall, DNS server settings: untouched.
+
+### Manual completion checklist
+
+1. At `brave://settings/shields`: set trackers/ads to Aggressive, block third-party cookies, enable fingerprint protection and HTTPS upgrades (Strict if available and compatible); don't block all scripts or cookies. Disable individual protections only when you have diagnosed a site issue.
+2. At `brave://settings/privacy`: verify Safe Browsing is enabled and unwanted reports/push messaging are disabled if not needed. WebRTC non-proxied UDP blocking is optional; it can impair calls/voice. Keep operational features you need.
+3. Verify external password manager, ChatGPT sign-in, a long chat, uploads and voice if used. If local DNS is selected, verify the OS actually uses the trusted resolver at home and while away.
+4. Verify automatic browser/component updates remain enabled. Keep the ChatGPT tab exempt from Memory Saver if you observe unnecessary reloads.
+
+## Offline audit (optional)
+
+From `brave://policy`, use Export to JSON after reload. Keep the exported report private: it may contain device, organization or other policy details. If Python 3 is already available:
+
+```sh
+python3 audit.py profiles/local-dns.mobileconfig /path/to/policies.json
 ```
 
----
+The audit compares types, names, expected values, mandatory platform source and warnings/conflicts/ignored policies in the supported Chromium JSON schema. It exits 0 on matches, 1 on mismatches and 2 on unreadable/unsupported input. It never prints policy values or uploads the report. An unfamiliar schema fails closed; inspect the browser UI manually. This does not prove live policy effectiveness, DNS traffic, security or the absence of unrelated policies.
 
-## ✨ Why this exists
+## Verification
 
-Brave is more privacy-focused than Chrome by default, but it still includes many built-in features that some users may not want:
-
-- Brave Leo / AI Chat
-- Brave Rewards / BAT
-- Brave Wallet
-- Brave VPN
-- Brave News
-- Brave Talk
-- Usage ping
-- P3A product analytics
-- Web Discovery
-- Built-in password manager
-- Autofill
-- Chromium reporting and background services
-
-This script applies Brave and Chromium enterprise policies locally on macOS to reduce those features in a repeatable, auditable, and reversible way.
-
----
-
-## ✅ What this script does
-
-The default mode applies a full recommended policy set.
-
-It disables or restricts:
-
-- Brave Leo / AI Chat
-- Brave Rewards
-- Brave Wallet
-- Brave VPN
-- Brave News
-- Brave Talk
-- Brave Tor window
-- Brave P3A
-- Brave stats / usage ping
-- Brave Web Discovery
-- Chromium metrics reporting
-- URL keyed anonymized data collection
-- Brave built-in password manager
-- password leak detection
-- address autofill
-- credit-card autofill
-- payment method queries
-- search suggestions
-- cloud spellcheck
-- alternate error pages
-- built-in translation
-- Safe Browsing extended reporting
-- Safe Browsing deep scanning
-- Safe Browsing surveys
-- Browser Labs
-- Live Caption
-- automatic image labels
-- new tab custom background
-- Chrome / Chromium GenAI features
-- Chrome Variations / field trials
-
-It enables or enforces:
-
-- Brave adblock
-- fingerprinting protection
-- referrer protection
-- tracking query parameter filtering
-- De-AMP
-- redirect debouncing
-- Global Privacy Control
-- reduced language fingerprinting
-- Safe Browsing Standard protection
-- high efficiency / memory saver
-- hardware acceleration
-- automatic DNS-over-HTTPS mode
-- QUIC
-
----
-
-## 🚀 Quick start
-
-Clone the repository:
-
-```bash
-git clone https://github.com/Johnny-Kao/brave-free-origin-macos.git
-cd brave-free-origin-macos
+```sh
+bash -n brave-macos-policy.sh
+python3 -m unittest discover -s tests -v
 ```
 
-Make the script executable:
+Tests run in a Linux workspace: deterministic profiles, parsed plist shape, policy types/values, unsafe policy omissions, output collision handling, dry-run, removed modes and synthetic audit success/failures. Native macOS installation, reboot, Brave UI behavior and a real export audit are **not yet tested**.
 
-```bash
-chmod +x brave-macos-policy.sh
-```
+Brave-specific policy names and declared Chromium version support were inspected in the official [policy definitions](https://github.com/brave/brave-core/tree/master/components/policy/resources/templates/policy_definitions/BraveSoftware) on 2026-12-28. Chromium-derived policies still need runtime confirmation in your Brave version. Official references: [Brave policies](https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy), [Chromium policy list](https://chromeenterprise.google/policies/), [Apple configuration profiles](https://support.apple.com/guide/mac-help/configuration-profiles-standardize-settings-mh35561/mac), [Brave Griffin](https://github.com/brave/brave-browser/wiki/Brave-Variations-%28Griffin%29).
 
-### Option A: temporary plist mode
+## License
 
-Apply the default policy set:
-
-```bash
-./brave-macos-policy.sh
-```
-
-Or explicitly:
-
-```bash
-./brave-macos-policy.sh --default
-```
-
-Then open Brave and go to:
-
-```text
-brave://policy
-```
-
-Click:
-
-```text
-Reload policies
-```
-
-This mode is useful for testing, but on some macOS setups the manually written
-managed plist may not survive a reboot.
-
-### Option B: persistent mobileconfig mode
-
-Generate a configuration profile:
-
-```bash
-./brave-macos-policy.sh --mobileconfig
-```
-
-Or write to a custom path:
-
-```bash
-./brave-macos-policy.sh --mobileconfig --output ./brave-policy.mobileconfig
-```
-
-This creates a persistent macOS profile that can survive reboot.
-
----
-
-## 📦 Install the generated mobileconfig
-
-1. Generate the profile:
-
-```bash
-./brave-macos-policy.sh --mobileconfig
-```
-
-2. Open the generated file:
-
-```bash
-open ./brave-policy.mobileconfig
-```
-
-3. In macOS, go to:
-
-```text
-System Settings > General > Device Management
-```
-
-4. Select the downloaded profile and click:
-
-```text
-Install
-```
-
-5. Reopen Brave and visit:
-
-```text
-brave://policy
-```
-
-6. Click:
-
-```text
-Reload policies
-```
-
-7. Reboot macOS and verify the policies are still present.
-
----
-
-## 🧭 Modes
-
-### 1. Default mode
-
-Applies the full recommended policy set.
-
-```bash
-./brave-macos-policy.sh
-```
-
-Equivalent:
-
-```bash
-./brave-macos-policy.sh --default
-```
-
-This is the recommended mode if you want a clean Brave setup with Brave commercial features, telemetry, usage ping, Web Discovery, password manager, autofill, and selected Chromium reporting features disabled.
-
----
-
-### 2. Interactive mode
-
-Lets you choose which policy groups to apply.
-
-```bash
-./brave-macos-policy.sh --interactive
-```
-
-You can select multiple groups by entering numbers separated by spaces:
-
-```text
-1 2 3 6
-```
-
-Or apply all groups:
-
-```text
-all
-```
-
-Use this mode if you want to keep specific features such as translation or Brave autofill.
-
----
-
-### 3. Restore mode
-
-Removes all policy keys managed by this script.
-
-```bash
-./brave-macos-policy.sh --restore
-```
-
-Then open:
-
-```text
-brave://policy
-```
-
-Click:
-
-```text
-Reload policies
-```
-
-If policies still appear, restart Brave or run:
-
-```bash
-killall cfprefsd 2>/dev/null || true
-```
-
----
-
-### 4. Dry run
-
-Preview actions without writing to the plist:
-
-```bash
-./brave-macos-policy.sh --interactive --dry-run
-```
-
----
-
-### 5. Mobileconfig generation
-
-Generate a persistent profile instead of writing directly to:
-
-```text
-/Library/Managed Preferences/com.brave.Browser.plist
-```
-
-Example:
-
-```bash
-./brave-macos-policy.sh --mobileconfig
-```
-
-Interactive example:
-
-```bash
-./brave-macos-policy.sh --interactive --mobileconfig --output ./custom.mobileconfig
-```
-
-Use this mode if plist mode works temporarily but disappears after reboot.
-
----
-
-### 6. No restart
-
-Apply policies without restarting Brave:
-
-```bash
-./brave-macos-policy.sh --default --no-restart
-```
-
----
-
-## 🧩 Policy groups
-
-### 1. Brave feature debloat
-
-Disables:
-
-- Brave Leo / AI Chat
-- Brave Rewards
-- Brave Wallet
-- Brave VPN
-- Brave News
-- Brave Talk
-- Brave Tor window
-
-Policies:
-
-```text
-BraveAIChatEnabled = false
-BraveRewardsDisabled = true
-BraveWalletDisabled = true
-BraveVPNDisabled = true
-BraveNewsDisabled = true
-BraveTalkDisabled = true
-TorDisabled = true
-```
-
----
-
-### 2. Telemetry and reporting shutdown
-
-Disables:
-
-- Brave P3A product analytics
-- Brave stats / usage ping
-- Chromium metrics reporting
-- Brave Web Discovery
-- URL keyed anonymized data collection
-- user feedback submission
-- WebRTC event log collection
-
-Policies:
-
-```text
-BraveP3AEnabled = false
-BraveStatsPingEnabled = false
-MetricsReportingEnabled = false
-BraveWebDiscoveryEnabled = false
-UrlKeyedAnonymizedDataCollectionEnabled = false
-UserFeedbackAllowed = false
-WebRtcEventLogCollectionAllowed = false
-```
-
----
-
-### 3. Brave Shields and privacy protections
-
-Enables or enforces:
-
-- Brave adblock
-- fingerprinting protection
-- referrer protection
-- tracking query parameter filtering
-- De-AMP
-- redirect debouncing
-- Global Privacy Control
-- reduced language fingerprinting
-
-Policies:
-
-```text
-DefaultBraveAdblockSetting = 2
-DefaultBraveFingerprintingV2Setting = 3
-DefaultBraveReferrersSetting = 2
-BraveTrackingQueryParametersFilteringEnabled = true
-BraveDeAmpEnabled = true
-BraveDebouncingEnabled = true
-BraveGlobalPrivacyControlEnabled = true
-BraveReduceLanguageEnabled = true
-```
-
----
-
-### 4. Password manager, autofill, and payments shutdown
-
-Disables Brave’s built-in:
-
-- password manager
-- password leak detection
-- address autofill
-- credit-card autofill
-- payment method queries
-- saved password import
-- autofill form data import
-- history import
-
-Policies:
-
-```text
-PasswordManagerEnabled = false
-PasswordLeakDetectionEnabled = false
-AutofillAddressEnabled = false
-AutofillCreditCardEnabled = false
-PaymentMethodQueryEnabled = false
-ImportSavedPasswords = false
-ImportAutofillFormData = false
-ImportHistory = false
-```
-
-Recommended alternatives:
-
-- iCloud Passwords / iCloud Keychain
-- 1Password
-- Bitwarden
-- Proton Pass
-
----
-
-### 5. Search suggestions, spelling, error pages, and translation shutdown
-
-Disables:
-
-- search suggestions
-- cloud spellcheck
-- alternate error pages
-- built-in translation
-
-Policies:
-
-```text
-SearchSuggestEnabled = false
-SpellCheckServiceEnabled = false
-AlternateErrorPagesEnabled = false
-TranslateEnabled = false
-```
-
-If you want to keep translation, use interactive mode and skip group `5`.
-
-To remove only the translation policy later:
-
-```bash
-PLIST="/Library/Managed Preferences/com.brave.Browser.plist"
-
-sudo /usr/libexec/PlistBuddy -c "Delete :TranslateEnabled" "$PLIST" 2>/dev/null || true
-defaults delete com.brave.Browser TranslateEnabled 2>/dev/null || true
-
-killall "Brave Browser" 2>/dev/null || true
-killall cfprefsd 2>/dev/null || true
-open -a "Brave Browser"
-```
-
----
-
-### 6. Safe Browsing standard mode
-
-Keeps Safe Browsing Standard protection, but disables extra reporting, scanning, and surveys.
-
-Policies:
-
-```text
-SafeBrowsingProtectionLevel = 1
-SafeBrowsingExtendedReportingEnabled = false
-SafeBrowsingDeepScanningEnabled = false
-SafeBrowsingSurveysEnabled = false
-```
-
-This keeps basic malicious-site protection enabled while reducing additional reporting.
-
----
-
-### 7. DNS and network behavior
-
-Policies:
-
-```text
-DnsOverHttpsMode = automatic
-NetworkPredictionOptions = 2
-QuicAllowed = true
-```
-
-This keeps DNS-over-HTTPS in automatic mode.
-
-It does not force Cloudflare, Quad9, Google DNS, or NextDNS.
-
----
-
-### 8. Performance and UI cleanup
-
-Enables:
-
-- high efficiency / memory saver
-- hardware acceleration
-- battery saver availability
-
-Disables:
-
-- Browser Labs
-- Live Caption
-- automatic image labels
-- new tab custom background
-- default browser prompt
-
-Policies:
-
-```text
-HighEfficiencyModeEnabled = true
-BatterySaverModeAvailability = 2
-HardwareAccelerationModeEnabled = true
-DiskCacheSize = 262144000
-BrowserLabsEnabled = false
-LiveCaptionEnabled = false
-AccessibilityImageLabelsEnabled = false
-NTPCustomBackgroundEnabled = false
-DefaultBrowserSettingEnabled = false
-```
-
----
-
-### 9. Chromium / Chrome GenAI shutdown
-
-Disables:
-
-- AI theme generation
-- DevTools GenAI
-- Help Me Write
-- AI history search
-
-Policies:
-
-```text
-CreateThemesSettings = 2
-DevToolsGenAiSettings = 2
-HelpMeWriteSettings = 2
-HistorySearchSettings = 2
-```
-
----
-
-### 10. Chrome Variations restriction
-
-Restricts Chrome Variations / field trials.
-
-Policy:
-
-```text
-ChromeVariations = 2
-```
-
----
-
-## 🛠 Manual settings worth checking
-
-Some Brave settings are better adjusted manually because policy behavior can vary by Brave version or may affect compatibility.
-
-### WebRTC IP handling
-
-Recommended:
-
-```text
-brave://settings/privacy
-→ WebRTC IP handling policy
-→ Disable non-proxied UDP
-```
-
-If Google Meet, Microsoft Teams, Zoom Web, or other WebRTC apps break, loosen this setting.
-
----
-
-### Google push messaging
-
-Recommended if you do not rely on web push notifications:
-
-```text
-brave://settings/privacy
-→ Use Google services for push messaging
-→ Off
-```
-
----
-
-### Translation
-
-Default mode disables translation.
-
-If you want to keep translation, use interactive mode and skip group `5`.
-
----
-
-## 🚫 What this script intentionally does not do
-
-This script does not:
-
-- modify `/etc/hosts`
-- block Brave domains at the DNS level
-- edit Brave profile files
-- edit Brave Local State
-- install or remove extensions
-- disable Brave updates
-- disable macOS system services
-- modify firewall rules
-- install launch agents or daemons
-
-It only writes Brave / Chromium policy keys to macOS Managed Preferences.
-
----
-
-## 🔍 Verify applied policies
-
-Open Brave:
-
-```text
-brave://policy
-```
-
-Click:
-
-```text
-Reload policies
-```
-
-Expected result:
-
-```text
-Status = OK
-Source = Platform
-Level = Mandatory
-```
-
-If you see `Error`, `Ignored`, or `Deprecated`, the policy may not be supported by your Brave version.
-
----
-
-## 🏢 Why Brave shows “Managed by your organization”
-
-When local enterprise policies are applied, Brave may display:
-
-```text
-Managed by your organization
-```
-
-This is expected.
-
-It does not mean your Mac is controlled by a company. It only means Brave is reading locally applied enterprise policies.
-
----
-
-## 🔗 Relationship to Brave-Free-Origin
-
-This project was inspired by [TahaHydra/Brave-Free-Origin](https://github.com/TahaHydra/Brave-Free-Origin).
-
-Brave-Free-Origin is a Windows GUI tool that applies Brave enterprise policies through the Windows Registry.
-
-This repository provides a separate macOS implementation using shell scripts and macOS Managed Preferences.
-
-It does not reuse the Windows GUI, PowerShell implementation, registry logic, hosts-file handling, scheduled-task handling, or scriptlet manager from the original project.
-
-Credit goes to the original project for the general idea of using Brave enterprise policies to create a local, free, debloated Brave setup.
-
----
-
-## ⚠️ Disclaimer
-
-This project is unofficial.
-
-It is not affiliated with:
-
-- Brave Software
-- Google
-- Apple
-- TahaHydra/Brave-Free-Origin
-
-Use at your own risk.
-
-Enterprise policies can change browser behavior, disable features, or create compatibility issues with some websites and workflows.
-
-Review the script before running it.
-
----
-
-## 📄 License
-
-MIT
+MIT, see LICENSE. Attribution and copyright notice from upstream retained.

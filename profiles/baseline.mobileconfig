@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadVersion</key><integer>1</integer>
+  <key>PayloadIdentifier</key><string>org.brave-privacy.local.profile</string>
+  <key>PayloadUUID</key><string>EA6D1F8F-0E44-4E53-A217-7516E5B1D886</string>
+  <key>PayloadDisplayName</key><string>Brave Privacy Baseline</string>
+  <key>PayloadDescription</key><string>Local Brave Stable preferences. Review before installing. Not affiliated with Brave Software.</string>
+  <key>PayloadRemovalDisallowed</key><false/>
+  <key>PayloadContent</key>
+  <array><dict>
+    <key>PayloadType</key><string>com.apple.ManagedClient.preferences</string>
+    <key>PayloadVersion</key><integer>1</integer>
+    <key>PayloadIdentifier</key><string>org.brave-privacy.local.profile.preferences</string>
+    <key>PayloadUUID</key><string>42D7F3BE-669C-4AD4-8E0B-9948491CD353</string>
+    <key>PayloadDisplayName</key><string>Brave Stable Policies</string>
+    <key>PayloadContent</key><dict>
+      <key>com.brave.Browser</key><dict>
+        <key>Forced</key><array><dict>
+          <key>mcx_preference_settings</key><dict>
+            <key>BraveAIChatEnabled</key><false/>
+            <key>BraveRewardsDisabled</key><true/>
+            <key>BraveWalletDisabled</key><true/>
+            <key>BraveVPNDisabled</key><true/>
+            <key>BraveNewsDisabled</key><true/>
+            <key>BraveTalkDisabled</key><true/>
+            <key>BraveP3AEnabled</key><false/>
+            <key>BraveStatsPingEnabled</key><false/>
+            <key>BraveWebDiscoveryEnabled</key><false/>
+            <key>BraveWaybackMachineEnabled</key><false/>
+            <key>DefaultBraveFingerprintingV2Setting</key><integer>3</integer>
+            <key>DefaultBraveReferrersSetting</key><integer>2</integer>
+            <key>BraveTrackingQueryParametersFilteringEnabled</key><true/>
+            <key>BraveDeAmpEnabled</key><true/>
+            <key>BraveDebouncingEnabled</key><true/>
+            <key>BraveGlobalPrivacyControlEnabled</key><true/>
+            <key>BraveReduceLanguageEnabled</key><true/>
+            <key>MetricsReportingEnabled</key><false/>
+            <key>UrlKeyedAnonymizedDataCollectionEnabled</key><false/>
+            <key>SearchSuggestEnabled</key><false/>
+            <key>SpellCheckServiceEnabled</key><false/>
+            <key>NetworkPredictionOptions</key><integer>2</integer>
+            <key>HardwareAccelerationModeEnabled</key><true/>
+          </dict>
+        </dict></array>
+      </dict>
+    </dict>
+  </dict></array>
+</dict>
+</plist>
